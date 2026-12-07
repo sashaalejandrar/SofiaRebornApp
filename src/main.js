@@ -1,0 +1,99 @@
+// Sofia Reborn — shell Electron.
+// Carga la SPA en producción (siempre la versión más reciente) con
+// autoupdater, sonidos/efectos y puente nativo mínimo.
+const { app, BrowserWindow, shell, ipcMain } = require('electron')
+const path = require('path')
+const fs = require('fs')
+
+const IS_DEV = !app.isPackaged
+const SITE = process.env.SOFIA_SITE || 'https://sofiareborn.mannysys.site'
+
+let win = null
+let fxSource = ''
+
+function loadFx() {
+  try { fxSource = fs.readFileSync(path.join(__dirname, 'fx.js'), 'utf8') } catch { fxSource = '' }
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 1024,
+    minHeight: 640,
+    title: 'Sofia Reborn',
+    backgroundColor: '#090617',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: true,
+    },
+  })
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(SITE)) return { action: 'allow' }
+    shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  win.webContents.on('did-finish-load', () => {
+    if (fxSource) win.webContents.executeJavaScript(fxSource).catch(() => {})
+  })
+
+  win.loadURL(SITE)
+}
+
+// ---------- updater ----------
+function initUpdater() {
+  if (IS_DEV) return
+  try {
+    const { autoUpdater } = require('electron-updater')
+    autoUpdater.autoDownload = false
+    autoUpdater.on('update-available', (info) => {
+      win?.webContents.send('sofia:update-available', info.version)
+    })
+    autoUpdater.on('update-downloaded', (info) => {
+      win?.webContents.send('sofia:update-downloaded', info.version)
+    })
+    autoUpdater.on('error', () => {})
+    setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 8000)
+    setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000)
+  } catch { /* electron-updater no disponible en dev */ }
+}
+
+ipcMain.handle('sofia:version', () => app.getVersion())
+ipcMain.handle('sofia:check-update', async () => {
+  try {
+    const { autoUpdater } = require('electron-updater')
+    const r = await autoUpdater.checkForUpdates()
+    return { ok: true, version: r?.updateInfo?.version ?? null }
+  } catch (e) { return { ok: false, error: String(e) } }
+})
+ipcMain.handle('sofia:install-update', () => {
+  try { require('electron-updater').autoUpdater.quitAndInstall() } catch {}
+})
+ipcMain.handle('sofia:fx', (_e, fn) => {
+  if (!win || typeof fn !== 'string') return
+  const safe = /^[a-zA-Z]+$/.test(fn) ? fn : 'noop'
+  win.webContents.executeJavaScript(`window.SofiaFx && window.SofiaFx.${safe} && window.SofiaFx.${safe}()`).catch(() => {})
+})
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (win) { if (win.isMinimized()) win.restore(); win.focus() }
+  })
+  app.whenReady().then(() => {
+    loadFx()
+    createWindow()
+    initUpdater()
+    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
+  })
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
+}

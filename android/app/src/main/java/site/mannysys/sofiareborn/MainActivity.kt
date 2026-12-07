@@ -1,0 +1,114 @@
+package site.mannysys.sofiareborn
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import site.mannysys.sofiareborn.data.Api
+import site.mannysys.sofiareborn.ui.Brand
+import site.mannysys.sofiareborn.ui.LoadingOverlay
+import site.mannysys.sofiareborn.ui.SofiaTheme
+import site.mannysys.sofiareborn.ui.SoundFx
+import site.mannysys.sofiareborn.ui.screens.*
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            SofiaTheme {
+                SofiaRoot()
+            }
+        }
+    }
+}
+
+@Composable
+fun SofiaRoot() {
+    var logged by remember { mutableStateOf(Api.token != null) }
+    var overview by remember { mutableStateOf<JSONObject?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val nav = rememberNavController()
+
+    fun refresh() {
+        scope.launch {
+            loading = true; err = null
+            try { overview = Api.get("overview"); SoundFx.play("whoosh") }
+            catch (e: Exception) { err = e.message }
+            loading = false
+        }
+    }
+
+    LaunchedEffect(logged) { if (logged) refresh() }
+
+    if (!logged) {
+        LoginScreen(onLogged = { logged = true })
+        return
+    }
+
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route ?: "home"
+    val inWeb = route.startsWith("web")
+
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Brand.BgDeep, Brand.Bg)))) {
+        Box(Modifier.weight(1f)) {
+            NavHost(navController = nav, startDestination = "home") {
+                composable("home") { HomeScreen(overview, ::refresh) { r -> nav.navigate(r) } }
+                composable("movements") { MovementsScreen(overview, ::refresh) }
+                composable("budgets") { BudgetsScreen(overview, ::refresh) }
+                composable("goals") { GoalsScreen(overview, ::refresh) }
+                composable("sofi") { SofiScreen() }
+                composable("modules") { ModulesScreen { r -> nav.navigate(r) } }
+                composable("settings") { SettingsScreen(onLogout = { logged = false; overview = null; nav.navigate("home") { popUpTo(0) } }) }
+                composable("addTx") { TransactionForm(overview, null, onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack(); refresh() }) }
+                composable("web?m={m}") { entry ->
+                    WebScreen(entry.arguments?.getString("m"), onBack = { nav.popBackStack() })
+                }
+                composable("web") { WebScreen(null, onBack = { nav.popBackStack() }) }
+            }
+        }
+
+        if (!inWeb) {
+            NavigationBar(containerColor = Brand.Surface, tonalElevation = 0.dp) {
+                val items = listOf(
+                    Triple("home", "🏠", "Inicio"), Triple("modules", "🧩", "Módulos"),
+                    Triple("sofi", "🦊", "Sofi"), Triple("settings", "⚙️", "Ajustes"),
+                )
+                items.forEach { (r, icon, label) ->
+                    NavigationBarItem(
+                        selected = route == r || (r == "home" && route == "addTx"),
+                        onClick = { SoundFx.play("click"); if (route != r) nav.navigate(r) { launchSingleTop = true; popUpTo("home") { saveState = true }; restoreState = true } },
+                        icon = { Text(icon, fontSize = 20.sp) },
+                        label = { Text(label, fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Brand.Cyan, selectedTextColor = Brand.Cyan,
+                            unselectedIconColor = Brand.Muted, unselectedTextColor = Brand.Muted,
+                            indicatorColor = Brand.Violet.copy(alpha = 0.25f),
+                        ),
+                    )
+                }
+            }
+        }
+        LoadingOverlay(loading && overview == null, "Cargando tus finanzas…")
+        err?.let {
+            LaunchedEffect(it) {
+                SoundFx.play("error")
+                kotlinx.coroutines.delay(3000); err = null
+            }
+        }
+    }
+}
