@@ -80,7 +80,7 @@ fun ModulesScreen(nav: (String) -> Unit) {
                     SoundFx.play("click")
                     when (m.route) {
                         "home" -> nav("home"); "movements" -> nav("movements"); "budgets" -> nav("budgets"); "goals" -> nav("goals"); "sofi" -> nav("sofi"); "settings" -> nav("settings")
-                        else -> nav("web?m=" + m.title)
+                        else -> nav("web?m=" + java.net.URLEncoder.encode(m.title, "UTF-8"))
                     }
                 }, colors = CardDefaults.cardColors(containerColor = Brand.Surface), shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Border)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +112,7 @@ fun WebScreen(module: String?, onBack: () -> Unit) {
         // barra superior estilo app
         Row(Modifier.fillMaxWidth().background(Brand.Surface).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { SoundFx.play("click"); onBack() }) { Text("‹ App", color = Brand.Cyan, fontWeight = FontWeight.Bold) }
-            Text(module?.let { "Módulo: $it" } ?: "Sofia Reborn Web", color = Brand.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(module?.let { "Módulo: " + java.net.URLDecoder.decode(it, "UTF-8") } ?: "Sofia Reborn Web", color = Brand.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
             Text("v${BuildConfig.VERSION_NAME}", color = Brand.Muted, fontSize = 11.sp)
         }
         if (loading) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp), color = Brand.Cyan, trackColor = Brand.Border)
@@ -132,6 +132,9 @@ fun WebScreen(module: String?, onBack: () -> Unit) {
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                             loading = true
                             // inyectar sesión Sofia en localStorage antes de que la SPA lea auth
+                            injectSession(view)
+                        }
+                        override fun onPageFinished(view: WebView?, url: String?) {
                             injectSession(view)
                         }
                         override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
