@@ -154,3 +154,46 @@
     document.addEventListener('DOMContentLoaded', init)
   } else init()
 })()
+
+// ---------- updater UI (solo en shell Electron) ----------
+(function () {
+  var d = window.SofiaDesktop
+  if (!d) return
+  var pending = null
+
+  function el(tag, css, txt) {
+    var e = document.createElement(tag)
+    if (css) e.style.cssText = css
+    if (txt != null) e.textContent = txt
+    return e
+  }
+
+  function showModal(version, ready) {
+    if (document.getElementById('sofia-update-modal')) return
+    var ov = el('div', 'position:fixed;inset:0;background:rgba(6,4,18,.72);backdrop-filter:blur(6px);z-index:2147483000;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif')
+    ov.id = 'sofia-update-modal'
+    var card = el('div', 'width:min(420px,92vw);background:linear-gradient(160deg,#1b1440,#120b2e);border:1px solid rgba(139,92,246,.5);border-radius:20px;padding:26px;color:#efeaff;box-shadow:0 20px 60px rgba(0,0,0,.5)')
+    card.appendChild(el('div', 'font-size:34px;text-align:center;margin-bottom:6px', '🚀'))
+    card.appendChild(el('h2', 'margin:0 0 6px;font-size:19px;text-align:center', ready ? '¡Actualización lista!' : 'Nueva versión disponible'))
+    card.appendChild(el('p', 'margin:0 0 18px;text-align:center;color:#b9a8e8;font-size:13px', 'Sofia Reborn v' + version + (ready ? ' — reinicia para instalar' : ' — descarga e instala para continuar')))
+    var row = el('div', 'display:flex;gap:10px;justify-content:center')
+    var later = el('button', 'padding:10px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#cfc4f2;cursor:pointer;font-weight:600', 'Después')
+    var act = el('button', 'padding:10px 22px;border-radius:12px;border:none;background:linear-gradient(135deg,#8b5cf6,#22d3ee);color:#fff;cursor:pointer;font-weight:700', ready ? 'Reiniciar e instalar' : 'Descargar')
+    later.onclick = function () { ov.remove(); if (window.SofiaFx) SofiaFx.click() }
+    act.onclick = function () {
+      if (window.SofiaFx) SofiaFx.whoosh()
+      if (ready) { d.installUpdate(); return }
+      act.textContent = 'Descargando…'; act.disabled = true
+      d.checkUpdate().then(function () { /* autoDownload off: instalamos al llegar update-downloaded */ })
+    }
+    row.appendChild(later); row.appendChild(act)
+    card.appendChild(row)
+    ov.appendChild(card)
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove() })
+    document.body.appendChild(ov)
+    if (window.SofiaFx) SofiaFx.levelup()
+  }
+
+  d.onUpdateAvailable(function (v) { pending = v; showModal(v, false) })
+  d.onUpdateDownloaded(function (v) { showModal(v, true) })
+})()
