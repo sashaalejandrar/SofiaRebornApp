@@ -11,20 +11,35 @@ const SITE = process.env.SOFIA_SITE || 'https://sofiareborn.mannysys.site'
 let win = null
 let fxSource = ''
 
+function boundsFile() { return path.join(app.getPath('userData'), 'window-state.json') }
+function loadBounds() {
+  try { return JSON.parse(fs.readFileSync(boundsFile(), 'utf8')) } catch { return null }
+}
+function saveBounds() {
+  try {
+    if (win && !win.isDestroyed() && !win.isMinimized() && win.isVisible()) {
+      fs.writeFileSync(boundsFile(), JSON.stringify(win.getBounds()))
+    }
+  } catch {}
+}
+
 function loadFx() {
   try { fxSource = fs.readFileSync(path.join(__dirname, 'fx.js'), 'utf8') } catch { fxSource = '' }
 }
 
 function createWindow() {
+  const saved = loadBounds() || {}
   win = new BrowserWindow({
     width: 1360,
     height: 860,
+    ...saved,
     minWidth: 1024,
     minHeight: 640,
     title: 'Sofia Reborn',
     backgroundColor: '#090617',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -33,6 +48,9 @@ function createWindow() {
       spellcheck: true,
     },
   })
+
+  win.once('ready-to-show', () => win.show())
+  win.on('close', saveBounds)
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(SITE)) return { action: 'allow' }
@@ -60,7 +78,7 @@ function initUpdater() {
     const { autoUpdater } = require('electron-updater')
     autoUpdater.autoDownload = false
     autoUpdater.on('update-available', (info) => {
-      win?.webContents.send('sofia:update-available', info.version)
+      win?.webContents.send('sofia:update-available', info.version, info.releaseNotes)
     })
     autoUpdater.on('update-downloaded', (info) => {
       win?.webContents.send('sofia:update-downloaded', info.version)

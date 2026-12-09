@@ -168,7 +168,7 @@
     return e
   }
 
-  function showModal(version, ready) {
+  function showModal(version, ready, notes) {
     if (document.getElementById('sofia-update-modal')) return
     var ov = el('div', 'position:fixed;inset:0;background:rgba(6,4,18,.72);backdrop-filter:blur(6px);z-index:2147483000;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif')
     ov.id = 'sofia-update-modal'
@@ -176,6 +176,13 @@
     card.appendChild(el('div', 'font-size:34px;text-align:center;margin-bottom:6px', '🚀'))
     card.appendChild(el('h2', 'margin:0 0 6px;font-size:19px;text-align:center', ready ? '¡Actualización lista!' : 'Nueva versión disponible'))
     card.appendChild(el('p', 'margin:0 0 18px;text-align:center;color:#b9a8e8;font-size:13px', 'Sofia Reborn v' + version + (ready ? ' — reinicia para instalar' : ' — descarga e instala para continuar')))
+    var noteText = ''
+    if (notes) {
+      if (Array.isArray(notes)) noteText = notes.map(function (n) { return (n && n.note) ? String(n.note) : String(n) }).join('\n')
+      else noteText = String(notes)
+    }
+    noteText = noteText.replace(/[*_`#>\-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)
+    if (noteText) card.appendChild(el('div', 'margin:0 0 14px;padding:10px 12px;border-radius:10px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.25);color:#d8c9f5;font-size:12px;line-height:1.5;max-height:90px;overflow:auto', noteText))
     var row = el('div', 'display:flex;gap:10px;justify-content:center')
     var later = el('button', 'padding:10px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#cfc4f2;cursor:pointer;font-weight:600', 'Después')
     var act = el('button', 'padding:10px 22px;border-radius:12px;border:none;background:linear-gradient(135deg,#8b5cf6,#22d3ee);color:#fff;cursor:pointer;font-weight:700', ready ? 'Reiniciar e instalar' : 'Descargar')
@@ -205,6 +212,6 @@
     if (window.SofiaFx) SofiaFx.levelup()
   }
 
-  d.onUpdateAvailable(function (v) { pending = v; showModal(v, false) })
+  d.onUpdateAvailable(function (v, notes) { pending = v; showModal(v, false, notes) })
   d.onUpdateDownloaded(function (v) { showModal(v, true) })
 })()

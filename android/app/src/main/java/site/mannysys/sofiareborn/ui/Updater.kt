@@ -66,7 +66,9 @@ object Updater {
                 .setDestinationUri(Uri.fromFile(file))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            dm.enqueue(req)
+            val id = dm.enqueue(req)
+            context.getSharedPreferences("sofia_updater", Context.MODE_PRIVATE).edit()
+                .putLong("dl_id", id).putString("dl_version", release.version).apply()
             cb(true)
         } catch (e: Exception) { cb(false) }
     }
@@ -83,6 +85,23 @@ object Updater {
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(i)
+    }
+
+    /** Llamado por UpdateReceiver cuando DownloadManager termina una descarga. */
+    fun onDownloadComplete(context: Context) {
+        val prefs = context.getSharedPreferences("sofia_updater", Context.MODE_PRIVATE)
+        val id = prefs.getLong("dl_id", -1L)
+        val version = prefs.getString("dl_version", null) ?: return
+        if (id < 0) return
+        try {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            dm.query(DownloadManager.Query().setFilterById(id))?.use { c ->
+                if (c.moveToFirst() &&
+                    c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL) {
+                    installApk(context, version)
+                }
+            }
+        } catch (_: Exception) {}
     }
 
     fun maybeNotify(context: Context) {
