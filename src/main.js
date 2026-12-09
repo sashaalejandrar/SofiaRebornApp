@@ -52,6 +52,17 @@ function createWindow() {
   win.once('ready-to-show', () => win.show())
   win.on('close', saveBounds)
 
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return
+    const k = input.key.length === 1 ? input.key.toLowerCase() : input.key
+    const wc = win.webContents
+    if (k === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault() }
+    else if (k === 'r' && input.control && !input.shift && !input.alt) { wc.reload(); e.preventDefault() }
+    else if (input.control && (k === '=' || k === '+')) { wc.setZoomLevel(wc.getZoomLevel() + 0.5); e.preventDefault() }
+    else if (input.control && k === '-') { wc.setZoomLevel(wc.getZoomLevel() - 0.5); e.preventDefault() }
+    else if (input.control && k === '0') { wc.setZoomLevel(0); e.preventDefault() }
+  })
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(SITE)) return { action: 'allow' }
     shell.openExternal(url)
