@@ -1,7 +1,7 @@
 {
   "name": "sofia-reborn",
   "productName": "Sofia Reborn",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Sofia Reborn — finanzas personales con Sofi. App de escritorio.",
   "main": "src/main.js",
   "author": "Sasha / mannsys",

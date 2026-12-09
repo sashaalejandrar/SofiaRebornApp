@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
 /** Autoupdater: consulta GitHub Releases del repo de la app y descarga el APK. */
 object Updater {
     const val REPO = "sashaalejandrar/SofiaRebornApp"
-    const val CURRENT = "1.0.0"
+    const val CURRENT = "1.1.0"
 
     data class Release(val version: String, val apkUrl: String, val notes: String)
 
@@ -86,6 +86,10 @@ object Updater {
     }
 
     fun maybeNotify(context: Context) {
+        val prefs = context.getSharedPreferences("sofia_updater", Context.MODE_PRIVATE)
+        val last = prefs.getLong("last_check", 0L)
+        if (System.currentTimeMillis() - last < 12 * 60 * 60 * 1000L) return
+        prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
         check(context) { r ->
             if (r != null && isNewer(r.version)) {
                 android.app.AlertDialog.Builder(context)

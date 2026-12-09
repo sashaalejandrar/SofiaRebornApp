@@ -183,11 +183,22 @@
     act.onclick = function () {
       if (window.SofiaFx) SofiaFx.whoosh()
       if (ready) { d.installUpdate(); return }
-      act.textContent = 'Descargando…'; act.disabled = true
-      d.checkUpdate().then(function () { /* autoDownload off: instalamos al llegar update-downloaded */ })
+      act.textContent = 'Descargando…'; act.disabled = true; later.disabled = true
+      barWrap.style.display = 'block'
+      if (d.downloadUpdate) d.downloadUpdate()
+      else d.checkUpdate()
     }
     row.appendChild(later); row.appendChild(act)
     card.appendChild(row)
+    var barWrap = el('div', 'margin-top:14px;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;display:none')
+    var bar = el('div', 'height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#8b5cf6,#22d3ee);transition:width .25s ease')
+    barWrap.appendChild(bar)
+    card.appendChild(barWrap)
+    if (d.onUpdateProgress) d.onUpdateProgress(function (p) {
+      barWrap.style.display = 'block'
+      bar.style.width = Math.max(0, Math.min(100, p)) + '%'
+      if (!ready && p >= 100) act.textContent = 'Instalando…'
+    })
     ov.appendChild(card)
     ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove() })
     document.body.appendChild(ov)

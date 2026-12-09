@@ -65,6 +65,9 @@ function initUpdater() {
     autoUpdater.on('update-downloaded', (info) => {
       win?.webContents.send('sofia:update-downloaded', info.version)
     })
+    autoUpdater.on('download-progress', (p) => {
+      win?.webContents.send('sofia:update-progress', Math.round(p.percent))
+    })
     autoUpdater.on('error', () => {})
     setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 8000)
     setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000)
@@ -81,6 +84,9 @@ ipcMain.handle('sofia:check-update', async () => {
 })
 ipcMain.handle('sofia:install-update', () => {
   try { require('electron-updater').autoUpdater.quitAndInstall() } catch {}
+})
+ipcMain.handle('sofia:download-update', () => {
+  try { require('electron-updater').autoUpdater.downloadUpdate() } catch {}
 })
 ipcMain.handle('sofia:fx', (_e, fn) => {
   if (!win || typeof fn !== 'string') return
