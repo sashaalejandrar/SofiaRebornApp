@@ -1,7 +1,7 @@
 // Sofia Reborn — shell Electron.
 // Carga la SPA en producción (siempre la versión más reciente) con
 // autoupdater, sonidos/efectos y puente nativo mínimo.
-const { app, BrowserWindow, shell, ipcMain } = require('electron')
+const { app, BrowserWindow, shell, ipcMain, Menu } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
@@ -143,6 +143,27 @@ ipcMain.handle('sofia:fx', (_e, fn) => {
   win.webContents.executeJavaScript(`window.SofiaFx && window.SofiaFx.${safe} && window.SofiaFx.${safe}()`).catch(() => {})
 })
 
+function buildMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Archivo', submenu: [
+      { role: 'reload' }, { role: 'forceReload' },
+      { type: 'separator' },
+      { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
+      { type: 'separator' },
+      { role: 'togglefullscreen' },
+      { type: 'separator' },
+      { role: 'quit' },
+    ]},
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    { label: 'Ayuda', submenu: [
+      { label: 'Sitio web', click: () => shell.openExternal(SITE) },
+      { type: 'separator' },
+      { role: 'about' },
+    ]},
+  ]))
+}
+
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -152,6 +173,7 @@ if (!gotLock) {
   })
   app.whenReady().then(() => {
     loadFx()
+    buildMenu()
     createWindow()
     initUpdater()
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
