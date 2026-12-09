@@ -234,7 +234,7 @@ fun SettingsScreen(onLogout: () -> Unit) {
                 if (ok) updateInfo = "Descarga iniciada — instala al terminar"
             }
         }, dismissText = "Luego") {
-            Text(updateRel!!.notes.ifBlank { "Nueva versión disponible." }, color = Brand.Muted, fontSize = 13.sp, maxLines = 6)
+            Text(updateRel!!.notes.ifBlank { "Nueva versión disponible." }, color = Brand.Muted, fontSize = 13.sp)
         }
     }
 }

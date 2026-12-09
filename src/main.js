@@ -10,6 +10,15 @@ const SITE = process.env.SOFIA_SITE || 'https://sofiareborn.mannysys.site'
 
 let win = null
 let fxSource = ''
+let pendingUpdate = null
+let updateSent = false
+
+function pushUpdate() {
+  if (!win || updateSent || !pendingUpdate) return
+  if (pendingUpdate.ready) win.webContents.send('sofia:update-downloaded', pendingUpdate.version)
+  else win.webContents.send('sofia:update-available', pendingUpdate.version, pendingUpdate.notes)
+  updateSent = true
+}
 
 function boundsFile() { return path.join(app.getPath('userData'), 'window-state.json') }
 function loadBounds() {
@@ -71,6 +80,7 @@ function createWindow() {
 
   win.webContents.on('did-finish-load', () => {
     if (fxSource) win.webContents.executeJavaScript(fxSource).catch(() => {})
+    setTimeout(pushUpdate, 600)
   })
 
   win.webContents.on('render-process-gone', (_e, details) => {
@@ -95,10 +105,14 @@ function initUpdater() {
     const { autoUpdater } = require('electron-updater')
     autoUpdater.autoDownload = false
     autoUpdater.on('update-available', (info) => {
-      win?.webContents.send('sofia:update-available', info.version, info.releaseNotes)
+      pendingUpdate = { version: info.version, notes: info.releaseNotes, ready: false }
+      updateSent = false
+      pushUpdate()
     })
     autoUpdater.on('update-downloaded', (info) => {
-      win?.webContents.send('sofia:update-downloaded', info.version)
+      pendingUpdate = { version: info.version, notes: info.releaseNotes, ready: true }
+      updateSent = false
+      pushUpdate()
     })
     autoUpdater.on('download-progress', (p) => {
       win?.webContents.send('sofia:update-progress', Math.round(p.percent))

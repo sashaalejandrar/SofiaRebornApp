@@ -37,7 +37,7 @@ object Updater {
                     if (a.optString("name").endsWith(".apk")) { apk = a.optString("browser_download_url"); break }
                 }
                 if (apk.isNotEmpty() && tag.isNotEmpty()) {
-                    val r = Release(tag, apk, json.optString("body", "").take(400))
+                    val r = Release(tag, apk, json.optString("body", "").take(2000))
                     android.os.Handler(android.os.Looper.getMainLooper()).post { cb(r) }
                     return@thread
                 }
@@ -112,8 +112,13 @@ object Updater {
         check(context) { r ->
             if (r != null && isNewer(r.version)) {
                 android.app.AlertDialog.Builder(context)
-                    .setTitle("Actualización disponible")
-                    .setMessage("Sofia Reborn v${r.version} está lista. ¿Descargar ahora?")
+                    .setTitle("Actualización disponible — v${r.version}")
+                    .setMessage(buildString {
+                        append("Sofia Reborn v${r.version} está lista.\n")
+                        val notes = r.notes.trim()
+                        if (notes.isNotEmpty()) append("\n$notes\n")
+                        append("\n¿Descargar e instalar ahora?")
+                    })
                     .setPositiveButton("Descargar") { _, _ ->
                         SoundFx.play("coin")
                         download(context, r) { ok -> if (ok) android.widget.Toast.makeText(context, "Descarga iniciada", android.widget.Toast.LENGTH_LONG).show() }
