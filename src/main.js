@@ -44,6 +44,12 @@ function createWindow() {
     if (fxSource) win.webContents.executeJavaScript(fxSource).catch(() => {})
   })
 
+  win.webContents.on('did-fail-load', (_e, code, _desc, url) => {
+    if (code === -3 || url === 'about:blank') return
+    if (!url.startsWith(SITE)) return
+    win?.loadFile(path.join(__dirname, 'offline.html')).catch(() => {})
+  })
+
   win.loadURL(SITE)
 }
 
