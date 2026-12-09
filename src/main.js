@@ -62,6 +62,12 @@ function createWindow() {
     if (fxSource) win.webContents.executeJavaScript(fxSource).catch(() => {})
   })
 
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (details.reason === 'crashed' || details.reason === 'oom') {
+      setTimeout(() => { if (win && !win.isDestroyed()) win.loadURL(SITE).catch(() => {}) }, 800)
+    }
+  })
+
   win.webContents.on('did-fail-load', (_e, code, _desc, url) => {
     if (code === -3 || url === 'about:blank') return
     if (!url.startsWith(SITE)) return
