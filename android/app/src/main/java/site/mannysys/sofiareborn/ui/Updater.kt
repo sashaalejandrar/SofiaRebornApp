@@ -47,7 +47,7 @@ object Updater {
     }
 
     fun isNewer(remote: String): Boolean {
-        fun parts(v: String) = v.split('.').map { it.toIntOrNull() ?: 0 }
+        fun parts(v: String) = v.trimStart('v','V').split('.').map { it.toIntOrNull() ?: 0 }
         val a = parts(remote); val b = parts(CURRENT)
         for (i in 0 until maxOf(a.size, b.size)) {
             val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
