@@ -1,9 +1,5 @@
 package site.mannysys.sofiareborn.ui.screens
 
-import android.annotation.SuppressLint
-import android.graphics.Bitmap
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,50 +16,50 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import org.json.JSONArray
 import org.json.JSONObject
 import site.mannysys.sofiareborn.BuildConfig
 import site.mannysys.sofiareborn.data.Api
 import site.mannysys.sofiareborn.ui.*
 
-// ---------- Catálogo de módulos (los 39 de la web) ----------
-data class Module(val title: String, val icon: String, val desc: String, val route: String?)
+// ---------- Catálogo de módulos (todos nativos) ----------
+data class Module(val title: String, val icon: String, val desc: String, val route: String)
 
 val MODULES = listOf(
     Module("Resumen", "🏠", "Centro de control: balance, consejos y accesos", "home"),
     Module("Movimientos", "🧾", "Todos tus gastos e ingresos", "movements"),
-    Module("Cuentas", "🏦", "Bancos, efectivo y billeteras", null),
-    Module("Tarjetas", "💳", "Tarjetas de crédito y débito", null),
+    Module("Cuentas", "🏦", "Bancos, efectivo y billeteras", "accounts"),
+    Module("Tarjetas", "💳", "Tarjetas de crédito y débito", "cards"),
     Module("Presupuestos", "📊", "Límites por categoría", "budgets"),
     Module("Metas", "🎯", "Ahorro con propósito", "goals"),
-    Module("Deudas", "📉", "Lo que debes y pagos", null),
-    Module("Préstamos", "🤝", "Préstamos que das y recibes", null),
-    Module("Pagos programados", "📅", "Vencimientos del mes", null),
-    Module("Suscripciones", "🔁", "Gastos recurrentes", null),
-    Module("Gastos recurrentes", "♻️", "Fijos mensuales", null),
-    Module("Facturas", "🧾", "Facturas y cobros", null),
-    Module("Agenda", "🗓️", "Calendario financiero", null),
-    Module("Notas", "📝", "Apuntes rápidos", null),
-    Module("Lista de compras", "🛒", "Supermercado ordenado", null),
-    Module("Inventario", "📦", "Lo que tienes en casa", null),
-    Module("Productos", "🏷️", "Precios de referencia", null),
-    Module("Wishlist", "💫", "Deseos y antojos", null),
-    Module("Seguros", "🛡️", "Pólizas y coberturas", null),
-    Module("Activos", "💎", "Patrimonio y bienes", null),
-    Module("Patrimonio", "📈", "Balance neto completo", null),
-    Module("Negocio", "🏢", "Finanzas del negocio", null),
-    Module("Envelopes", "✉️", "Sobres de presupuesto", null),
-    Module("Equivalencias", "🔄", "Conversión de monedas", null),
-    Module("Importar", "📥", "Excel/CSV a movimientos", null),
-    Module("Reportes", "📑", "Análisis del mes", null),
-    Module("Mercado", "📰", "Noticias económicas", null),
-    Module("Compra inteligente", "🔍", "Analiza antes de comprar", null),
-    Module("Hormiga", "🐜", "Ahorro hormiga diario", null),
-    Module("Reto del mes", "🏆", "Desafío de ahorro", null),
-    Module("Rutinas", "✅", "Hábitos que suman XP", null),
-    Module("Emergencia", "🚨", "Fondo de emergencia", null),
-    Module("Fondo emergencia", "🛟", "Meta de protección", null),
+    Module("Deudas", "📉", "Lo que debes y pagos", "debts"),
+    Module("Préstamos", "🤝", "Préstamos que das y recibes", "loans"),
+    Module("Pagos programados", "📅", "Vencimientos del mes", "scheduled"),
+    Module("Suscripciones", "🔁", "Gastos recurrentes", "subscriptions"),
+    Module("Gastos recurrentes", "♻️", "Fijos mensuales", "recurring"),
+    Module("Facturas", "🧾", "Facturas y cobros", "invoices"),
+    Module("Agenda", "🗓️", "Calendario y recordatorios", "agenda"),
+    Module("Notas", "📝", "Apuntes rápidos", "notes"),
+    Module("Lista de compras", "🛒", "Supermercado ordenado", "shopping"),
+    Module("Inventario", "📦", "Lo que tienes en casa", "inventory"),
+    Module("Productos", "🏷️", "Precios de referencia", "products"),
+    Module("Wishlist", "💫", "Deseos y antojos", "wishlist"),
+    Module("Sobres", "✉️", "Reparte tu mes en sobres", "envelopes"),
+    Module("Categorías", "🏷️", "Colores y tipos de gasto", "categories"),
+    Module("Distribución", "⚖️", "Regla 50/30/20", "allocation"),
+    Module("Seguros", "🛡️", "Pólizas y coberturas", "seguros"),
+    Module("Activos", "💎", "Patrimonio y bienes", "activos"),
+    Module("Patrimonio", "📈", "Balance neto completo", "patrimonio"),
+    Module("Negocio", "🏢", "Finanzas del negocio", "negocio"),
+    Module("Equivalencias", "🔄", "Tu dinero en cosas reales", "equivalences"),
+    Module("Importar", "📥", "Excel a movimientos", "import"),
+    Module("Reportes", "📑", "Análisis del mes", "reports"),
+    Module("Mercado", "📰", "Noticias y precios", "market"),
+    Module("Compra inteligente", "🔍", "Analiza antes de comprar", "purchase"),
+    Module("Hormiga", "🐜", "Ahorro hormiga diario", "hormiga"),
+    Module("Reto 52 semanas", "🏆", "Desafío de ahorro", "challenges"),
+    Module("Rutinas", "✅", "Hábitos que suman racha", "routines"),
+    Module("Emergencia", "🚨", "Planes de emergencia con Sofi", "emergency"),
+    Module("Fondo emergencia", "🛟", "Meta de protección", "emergencyFund"),
     Module("Sofi IA", "🦊", "Asistente con tus datos", "sofi"),
     Module("Ajustes", "⚙️", "Perfil, tema y seguridad", "settings"),
 )
@@ -78,10 +74,7 @@ fun ModulesScreen(nav: (String) -> Unit) {
             items(MODULES) { m ->
                 Card(onClick = {
                     SoundFx.play("click")
-                    when (m.route) {
-                        "home" -> nav("home"); "movements" -> nav("movements"); "budgets" -> nav("budgets"); "goals" -> nav("goals"); "sofi" -> nav("sofi"); "settings" -> nav("settings")
-                        else -> nav("web?m=" + java.net.URLEncoder.encode(m.title, "UTF-8"))
-                    }
+                    nav(m.route)
                 }, colors = CardDefaults.cardColors(containerColor = Brand.Surface), shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Border)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).background(Brush.radialGradient(listOf(Brand.Violet.copy(alpha = 0.4f), Brand.Cyan.copy(alpha = 0.15f))), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
@@ -92,75 +85,12 @@ fun ModulesScreen(nav: (String) -> Unit) {
                             Text(m.title, color = Brand.Text, fontWeight = FontWeight.SemiBold)
                             Text(m.desc, color = Brand.Muted, fontSize = 11.sp, maxLines = 1)
                         }
-                        Text(if (m.route != null) "★" else "↗", color = if (m.route != null) Brand.Cyan else Brand.Muted, fontSize = 14.sp)
+                        Text("›", color = Brand.Cyan, fontSize = 16.sp)
                     }
                 }
             }
         }
     }
-}
-
-// ---------- WebView con sesión inyectada (cobertura total de módulos) ----------
-@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-@Composable
-fun WebScreen(module: String?, onBack: () -> Unit) {
-    var loading by remember { mutableStateOf(true) }
-    var progress by remember { mutableIntStateOf(0) }
-    var web by remember { mutableStateOf<WebView?>(null) }
-
-    Column(Modifier.fillMaxSize().background(Brand.Bg)) {
-        // barra superior estilo app
-        Row(Modifier.fillMaxWidth().background(Brand.Surface).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { SoundFx.play("click"); onBack() }) { Text("‹ App", color = Brand.Cyan, fontWeight = FontWeight.Bold) }
-            Text(module?.let { "Módulo: " + java.net.URLDecoder.decode(it, "UTF-8") } ?: "Sofia Reborn Web", color = Brand.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("v${BuildConfig.VERSION_NAME}", color = Brand.Muted, fontSize = 11.sp)
-        }
-        if (loading) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp), color = Brand.Cyan, trackColor = Brand.Border)
-        AndroidView(
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    settings.userAgentString = settings.userAgentString + " SofiaRebornApp/${BuildConfig.VERSION_NAME}"
-                    webChromeClient = object : android.webkit.WebChromeClient() {
-                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                            progress = newProgress; loading = newProgress < 100
-                        }
-                    }
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                            loading = true
-                            // inyectar sesión Sofia en localStorage antes de que la SPA lea auth
-                            injectSession(view)
-                        }
-                        override fun onPageFinished(view: WebView?, url: String?) {
-                            injectSession(view)
-                        }
-                        override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
-                            val u = request?.url?.toString() ?: return false
-                            return if (u.startsWith(Api.SITE) || u.startsWith("https://sofiareborn.mannysys.site")) false else { android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u)).also { ctx.startActivity(it) }; true }
-                        }
-                    }
-                    web = this
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-            update = { w -> if (w.url == null) w.loadUrl(Api.SITE + "/login") },
-        )
-    }
-}
-
-private fun injectSession(w: WebView?) {
-    val tok = Api.token ?: return
-    val user = Api.userJson?.replace("\\", "\\\\")?.replace("'", "\\'") ?: "{}"
-    val js = """
-        try {
-          localStorage.setItem('sofia_reborn_token', '$tok');
-          localStorage.setItem('sofia_reborn_user', '$user');
-        } catch(e) {}
-    """.trimIndent()
-    w?.evaluateJavascript(js, null)
 }
 
 // ---------- Ajustes ----------

@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
 /** Autoupdater: consulta GitHub Releases del repo de la app y descarga el APK. */
 object Updater {
     const val REPO = "sashaalejandrar/SofiaRebornApp"
-    const val CURRENT = "1.1.0"
+    const val CURRENT = "1.2.0"
 
     data class Release(val version: String, val apkUrl: String, val notes: String)
 

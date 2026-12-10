@@ -22,7 +22,11 @@ object Api {
         .build()
 
     private lateinit var prefs: android.content.SharedPreferences
-    fun init(ctx: Context) { prefs = ctx.getSharedPreferences("sofia", Context.MODE_PRIVATE) }
+    private var appContext: Context? = null
+    fun init(ctx: Context) {
+        appContext = ctx.applicationContext
+        prefs = ctx.getSharedPreferences("sofia", Context.MODE_PRIVATE)
+    }
 
     var token: String?
         get() = prefs.getString("token", null)
@@ -48,6 +52,25 @@ object Api {
 
     suspend fun post(action: String, body: JSONObject? = null, params: Map<String, String> = emptyMap()): JSONObject =
         call(buildUrl(action, params), body?.toString(), "POST")
+
+    /** POST multipart/form-data (para subir archivos, ej. xlsx_import_preview). */
+    suspend fun postFile(action: String, fileUri: android.net.Uri, fileName: String, fields: Map<String, String> = emptyMap()): JSONObject =
+        withContext(Dispatchers.IO) {
+            val ctx = appContext ?: throw ApiError(0, "App no inicializada")
+            val body = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
+            fields.forEach { (k, v) -> body.addFormDataPart(k, v) }
+            val bytes = ctx.contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
+                ?: throw ApiError(0, "No se pudo leer el archivo")
+            body.addFormDataPart("file", fileName, bytes.toRequestBody("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".toMediaType()))
+            val rb = Request.Builder().url(buildUrl(action)).header("X-Requested-With", "XMLHttpRequest")
+            token?.let { rb.header("Authorization", "Bearer $it") }
+            client.newCall(rb.post(body.build()).build()).execute().use { res ->
+                val text = res.body?.string() ?: "{}"
+                val json = try { JSONObject(text) } catch (e: Exception) { throw ApiError(res.code, "Respuesta inválida") }
+                if (!res.isSuccessful) throw ApiError(res.code, json.optString("error", "Error ${res.code}"))
+                json
+            }
+        }
 
     private suspend fun call(url: String, body: String?, method: String): JSONObject = withContext(Dispatchers.IO) {
         val rb = Request.Builder().url(url)

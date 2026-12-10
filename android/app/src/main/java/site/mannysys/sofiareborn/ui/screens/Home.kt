@@ -26,10 +26,16 @@ import site.mannysys.sofiareborn.ui.*
 fun HomeScreen(overview: JSONObject?, onRefresh: () -> Unit, nav: (String) -> Unit) {
     var confetti by remember { mutableIntStateOf(0) }
     var tip by remember { mutableStateOf<String?>(null) }
+    var routines by remember { mutableStateOf<JSONObject?>(null) }
+    var challenge by remember { mutableStateOf<JSONObject?>(null) }
+    var forecast by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         try { tip = Api.get("daily_tip").optString("tip").ifBlank { null } } catch (_: Exception) {}
+        try { routines = Api.get("routine_state") } catch (_: Exception) {}
+        try { challenge = Api.get("challenge_state") } catch (_: Exception) {}
+        try { forecast = Api.get("cashflow_forecast") } catch (_: Exception) {}
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -88,6 +94,14 @@ fun HomeScreen(overview: JSONObject?, onRefresh: () -> Unit, nav: (String) -> Un
                     QuickAction("📊", "Presup.", Brand.Cyan) { nav("budgets") }
                 }
             }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("🧾", "Movs.", Brand.Text) { nav("movements") }
+                    QuickAction("🗓️", "Agenda", Brand.Cyan) { nav("agenda") }
+                    QuickAction("🛒", "Compras", Brand.Green) { nav("shopping") }
+                    QuickAction("📑", "Reportes", Brand.Gold) { nav("reports") }
+                }
+            }
 
             // consejo Sofi
             item {
@@ -130,6 +144,125 @@ fun HomeScreen(overview: JSONObject?, onRefresh: () -> Unit, nav: (String) -> Un
                                     }
                                     LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(7.dp).clip(RoundedCornerShape(99.dp)), color = Brand.Cyan, trackColor = Brand.Border)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // pagos programados próximos
+            overview?.let { ov ->
+                val upcoming = (ov.optJSONArray("scheduledPayments")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList())
+                    .filter { !it.optInt("is_paid", 0).let { p -> p != 0 } }
+                    .sortedBy { it.optString("due_date") }
+                    .take(4)
+                if (upcoming.isNotEmpty()) {
+                    item {
+                        SectionCard("Próximos pagos", trailing = { TextButton(onClick = { nav("scheduled") }) { Text("Ver", color = Brand.Cyan, fontSize = 12.sp) } }) {
+                            upcoming.forEach { p ->
+                                val d = daysUntil(p.optString("due_date"))
+                                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(p.optString("name"), color = Brand.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(Api.fmtDate(p.optString("due_date")), color = Brand.Muted, fontSize = 11.sp)
+                                    }
+                                    Text(Api.money(p.opt("amount")), color = Brand.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(8.dp))
+                                    Chip(
+                                        when { d == null -> "—"; d < 0 -> "Vencido"; d == 0 -> "Hoy"; else -> "${d}d" },
+                                        when { d == null -> Brand.Muted; d <= 3 -> Brand.Red; d <= 7 -> Brand.Gold; else -> Brand.Green },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                // suscripciones
+                ov.optJSONObject("subscriptionSummary")?.let { ss ->
+                    if (ss.optInt("active_count", 0) > 0) {
+                        item {
+                            Card(onClick = { SoundFx.play("click"); nav("subscriptions") }, colors = CardDefaults.cardColors(containerColor = Brand.Violet.copy(alpha = 0.12f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Violet.copy(alpha = 0.35f))) {
+                                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🔁", fontSize = 22.sp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${ss.optInt("active_count")} suscripciones", color = Brand.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("${Api.money(ss.opt("monthly_cost"))} al mes · ${Api.money(ss.opt("annual_cost"))} al año", color = Brand.Muted, fontSize = 11.sp)
+                                    }
+                                    Text("›", color = Brand.Cyan)
+                                }
+                            }
+                        }
+                    }
+                }
+                // fondo de emergencia
+                val emergencyGoals = ov.optJSONArray("goals")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }?.filter { it.optInt("is_emergency", 0) != 0 } ?: emptyList()
+                if (emergencyGoals.isNotEmpty()) {
+                    val tgt = emergencyGoals.sumOf { it.optDouble("target_amount", 0.0) }
+                    val sav = emergencyGoals.sumOf { it.optDouble("saved_amount", 0.0) }
+                    val pct = if (tgt > 0) (sav / tgt * 100).toInt().coerceIn(0, 100) else 0
+                    item {
+                        Card(onClick = { SoundFx.play("click"); nav("emergencyFund") }, colors = CardDefaults.cardColors(containerColor = Brand.Green.copy(alpha = 0.1f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Green.copy(alpha = 0.35f))) {
+                            Column(Modifier.padding(14.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🛟", fontSize = 20.sp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text("Fondo de emergencia", color = Brand.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                    Text("$pct%", color = Brand.Green, fontWeight = FontWeight.ExtraBold)
+                                }
+                                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(7.dp).clip(RoundedCornerShape(99.dp)), color = Brand.Green, trackColor = Brand.Border)
+                                Text("${Api.money(sav)} de ${Api.money(tgt)}", color = Brand.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                            }
+                        }
+                    }
+                }
+                // retos y rutinas
+                if (challenge?.optJSONObject("challenge") != null || routines?.optJSONArray("routines")?.length()?.let { it > 0 } == true) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            challenge?.optJSONObject("challenge")?.let { ch ->
+                                val saved = challenge?.optDouble("total_saved", 0.0) ?: 0.0
+                                val target = challenge?.optDouble("total_target", 0.0) ?: 0.0
+                                val cpct = if (target > 0) (saved / target * 100).toInt().coerceIn(0, 100) else 0
+                                Card(onClick = { SoundFx.play("click"); nav("challenges") }, colors = CardDefaults.cardColors(containerColor = Brand.Gold.copy(alpha = 0.12f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Gold.copy(alpha = 0.35f)), modifier = Modifier.weight(1f)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text("🏆 ${ch.optString("name", "Reto")}", color = Brand.Text, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                                        Text("$cpct% · ${Api.money(saved)}", color = Brand.Muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            routines?.let { rs ->
+                                val rlist = rs.optJSONArray("routines")
+                                if (rlist != null && rlist.length() > 0) {
+                                    Card(onClick = { SoundFx.play("click"); nav("routines") }, colors = CardDefaults.cardColors(containerColor = Brand.Cyan.copy(alpha = 0.1f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Cyan.copy(alpha = 0.35f)), modifier = Modifier.weight(1f)) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Text("✅ Rutinas", color = Brand.Text, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text("${rs.optInt("done_today")}/${rs.optInt("due_today")} hoy", color = Brand.Muted, fontSize = 11.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // pronóstico de caja
+                forecast?.let { fc ->
+                    val neg = fc.optInt("negative_days", 0)
+                    val minBal = fc.optDouble("min_balance", 0.0)
+                    item {
+                        Card(onClick = { SoundFx.play("click"); nav("reports") }, colors = CardDefaults.cardColors(containerColor = Brand.Surface), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Brand.Border)) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("📈", fontSize = 20.sp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Pronóstico 90 días", color = Brand.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(
+                                        if (neg > 0) "⚠ $neg día(s) en negativo · mínimo ${Api.money(minBal)}"
+                                        else "Tu caja se mantiene positiva · mínimo ${Api.money(minBal)}",
+                                        color = if (neg > 0) Brand.Red else Brand.Green, fontSize = 11.sp
+                                    )
+                                }
+                                Text("›", color = Brand.Cyan)
                             }
                         }
                     }

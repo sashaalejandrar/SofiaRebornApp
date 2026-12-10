@@ -74,28 +74,53 @@ fun SofiaRoot() {
 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: "home"
-    val inWeb = route.startsWith("web")
 
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Brand.BgDeep, Brand.Bg)))) {
         Box(Modifier.weight(1f)) {
             NavHost(navController = nav, startDestination = "home") {
                 composable("home") { HomeScreen(overview, ::refresh) { r -> nav.navigate(r) } }
                 composable("movements") { MovementsScreen(overview, ::refresh) }
+                composable("accounts") { AccountsScreen(overview, ::refresh) }
+                composable("cards") { CreditCardsScreen(overview, ::refresh) }
                 composable("budgets") { BudgetsScreen(overview, ::refresh) }
                 composable("goals") { GoalsScreen(overview, ::refresh) }
+                composable("debts") { DebtsScreen(overview, ::refresh) }
+                composable("loans") { LoansScreen() }
+                composable("scheduled") { ScheduledPaymentsScreen(overview, ::refresh) }
+                composable("subscriptions") { SubscriptionsScreen(overview, ::refresh) }
+                composable("recurring") { RecurringExpensesScreen(overview, ::refresh) }
+                composable("invoices") { InvoicesScreen(overview, ::refresh) }
+                composable("agenda") { AgendaScreen() }
+                composable("notes") { NotesScreen(overview, ::refresh) }
+                composable("shopping") { ShoppingScreen(overview, ::refresh) }
+                composable("inventory") { InventoryScreen(overview, ::refresh) }
+                composable("products") { ProductsScreen(overview, ::refresh) }
+                composable("wishlist") { WishlistScreen(overview, ::refresh) }
+                composable("envelopes") { EnvelopesScreen(overview, ::refresh) }
+                composable("categories") { CategoriesScreen(overview, ::refresh) }
+                composable("allocation") { AllocationScreen(overview) }
+                composable("seguros") { SegurosScreen() }
+                composable("activos") { ActivosScreen() }
+                composable("patrimonio") { PatrimonioScreen() }
+                composable("negocio") { BusinessScreen { r -> nav.navigate(r) } }
+                composable("equivalences") { EquivalencesScreen(overview, ::refresh) }
+                composable("import") { ImportScreen(::refresh) }
+                composable("reports") { ReportsScreen() }
+                composable("market") { MarketScreen() }
+                composable("purchase") { PurchaseScreen(overview) }
+                composable("hormiga") { HormigaScreen() }
+                composable("challenges") { ChallengesScreen(overview, ::refresh) }
+                composable("routines") { RoutinesScreen() }
+                composable("emergency") { EmergencyScreen(overview, ::refresh) }
+                composable("emergencyFund") { EmergencyFundScreen(overview, ::refresh) }
                 composable("sofi") { SofiScreen() }
                 composable("modules") { ModulesScreen { r -> nav.navigate(r) } }
                 composable("settings") { SettingsScreen(onLogout = { logged = false; overview = null; nav.navigate("home") { popUpTo(0) } }) }
                 composable("addTx") { TransactionForm(overview, null, onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack(); refresh() }) }
-                composable("web?m={m}") { entry ->
-                    WebScreen(entry.arguments?.getString("m"), onBack = { nav.popBackStack() })
-                }
-                composable("web") { WebScreen(null, onBack = { nav.popBackStack() }) }
             }
         }
 
-        if (!inWeb) {
-            NavigationBar(containerColor = Brand.Surface, tonalElevation = 0.dp) {
+        NavigationBar(containerColor = Brand.Surface, tonalElevation = 0.dp) {
                 val items = listOf(
                     Triple("home", "🏠", "Inicio"), Triple("modules", "🧩", "Módulos"),
                     Triple("sofi", "🦊", "Sofi"), Triple("settings", "⚙️", "Ajustes"),
@@ -113,7 +138,6 @@ fun SofiaRoot() {
                         ),
                     )
                 }
-            }
         }
         LoadingOverlay(loading && overview == null, "Cargando tus finanzas…")
         err?.let {
